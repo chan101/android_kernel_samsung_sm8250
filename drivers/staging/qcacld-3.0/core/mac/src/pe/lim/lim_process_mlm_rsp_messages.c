@@ -2861,8 +2861,17 @@ static void lim_handle_mon_switch_channel_rsp(struct pe_session *session,
 	if (QDF_IS_STATUS_ERROR(status)) {
 		pe_err("Set channel failed for monitor mode");
 		wlan_vdev_mlme_sm_deliver_evt(session->vdev,
-					      WLAN_VDEV_SM_EV_START_REQ_FAIL,
+					      WLAN_VDEV_SM_EV_RESTART_REQ_FAIL,
 					      0, NULL);
+		message.type = eWNI_SME_MONITOR_MODE_VDEV_UP;
+		/* Carry vdev ID in the low byte and the failure status above it. */
+		message.bodyval = ((uint32_t)status << 8) | session->vdev_id;
+		if (QDF_STATUS_SUCCESS !=
+		    scheduler_post_message(QDF_MODULE_ID_PE,
+					   QDF_MODULE_ID_SME,
+					   QDF_MODULE_ID_SME, &message)) {
+			pe_err("Failed to post monitor mode vdev failure");
+		}
 		return;
 	}
 
